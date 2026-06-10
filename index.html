@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>موقع رفع الفيديوهات السريع</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .container {
+            background: #fff;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            text-align: center;
+            max-width: 450px;
+            width: 100%;
+        }
+        h1 { color: #4a5568; margin-bottom: 20px; font-size: 24px; }
+        .upload-btn-wrapper {
+            position: relative;
+            overflow: hidden;
+            display: inline-block;
+            cursor: pointer;
+            margin-bottom: 20px;
+        }
+        .btn {
+            border: 2px dashed #764ba2;
+            color: #764ba2;
+            background-color: white;
+            padding: 20px 40px;
+            border-radius: 8px;
+            font-size: 18px;
+            font-weight: bold;
+            transition: 0.3s;
+        }
+        .upload-btn-wrapper:hover .btn {
+            background-color: #764ba2;
+            color: white;
+        }
+        .upload-btn-wrapper input[type=file] {
+            font-size: 100px;
+            position: absolute;
+            left: 0;
+            top: 0;
+            opacity: 0;
+            cursor: pointer;
+        }
+        #status {
+            margin-top: 15px;
+            font-weight: bold;
+            color: #4a5568;
+        }
+        #result {
+            margin-top: 20px;
+            display: none;
+            background: #edf2f7;
+            padding: 15px;
+            border-radius: 8px;
+            word-break: break-all;
+        }
+        .result-link {
+            color: #3182ce;
+            text-decoration: none;
+            font-weight: bold;
+            display: block;
+            margin-bottom: 10px;
+        }
+        button.copy-btn {
+            background: #48bb78;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        button.copy-btn:hover { background: #38a169; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>ارفع الفيديو واحصل على رابط المشاهدة</h1>
+    
+    <div class="upload-btn-wrapper">
+        <button class="btn">اختر ملف الفيديو من جهازك</button>
+        <input type="file" id="videoInput" accept="video/*">
+    </div>
+
+    <div id="status"></div>
+
+    <div id="result">
+        <p>تم الرفع بنجاح! رابط المشاهدة:</p>
+        <a id="videoLink" class="result-link" target="_blank" href="#"></a>
+        <button class="copy-btn" onclick="copyLink()">نسخ الرابط</button>
+    </div>
+</div>
+
+<script>
+    // إعدادات التخزين المجاني (Cloudinary)
+    // تنويه: هذه الإعدادات عامة للتجربة، يفضل مستقبلاً إنشاء حساب خاص بك مجاناً وتغييرها.
+    const CLOUD_NAME = "demo"; 
+    const UPLOAD_PRESET = "docs_upload_example_preset"; 
+
+    const videoInput = document.getElementById('videoInput');
+    const statusDiv = document.getElementById('status');
+    const resultDiv = document.getElementById('result');
+    const videoLink = document.getElementById('videoLink');
+
+    videoInput.addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        // التحقق من حجم الملف لتجنب المشاكل في الحساب المجاني (حد أقصى 100 ميجا مثلاً)
+        if (file.size > 100 * 1024 * 1024) {
+            statusDiv.innerHTML = "❌ عذراً، حجم الفيديو كبير جداً. اختر فيديو أقل من 100 ميجابايت.";
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append('file', file);
+        formData.append('upload_preset', UPLOAD_PRESET);
+
+        statusDiv.innerHTML = "⏳ جاري رفع الفيديو... يرجى الانتظار.";
+        resultDiv.style.display = "none";
+
+        try {
+            const response = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/video/upload`, {
+                method: 'POST',
+                body: formData
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                statusDiv.innerHTML = "✅ تم الرفع بنجاح!";
+                
+                // إظهار النتيجة والرابط للمستخدم
+                videoLink.href = data.secure_url;
+                videoLink.innerText = data.secure_url;
+                resultDiv.style.display = "block";
+            } else {
+                statusDiv.innerHTML = "❌ حدث خطأ أثناء الرفع، حاول مجدداً.";
+            }
+        } catch (error) {
+            console.error(error);
+            statusDiv.innerHTML = "❌ فشل الاتصال بالسيرفر.";
+        }
+    });
+
+    function copyLink() {
+        const linkText = videoLink.href;
+        navigator.clipboard.writeText(linkText);
+        alert("تم نسخ الرابط إلى الحافظة!");
+    }
+</script>
+
+</body>
+</html>
